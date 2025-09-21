@@ -3,10 +3,10 @@ API Endpoints Configuration for Gujarat Crop Recommendation System
 Replace these placeholder URLs with your actual API endpoints
 """
 
-# Soil API Configuration
+# Soil API Configuration - Using mock data for demo
 SOIL_API_CONFIG = {
-    'base_url': 'https://api.soilservice.com',  # Replace with your actual soil API URL
-    'endpoint': '/soil-data',  # Replace with your actual endpoint
+    'base_url': 'https://mock-soil-api.local',  # Mock API for demo
+    'endpoint': '/soil-data',  # Mock endpoint
     'method': 'GET',
     'auth_type': 'Bearer',  # or 'API-Key', 'Basic', etc.
     'parameters': {
@@ -16,10 +16,10 @@ SOIL_API_CONFIG = {
     }
 }
 
-# Mandi Price API Configuration
+# Mandi Price API Configuration - Using mock data for demo
 MANDI_API_CONFIG = {
-    'base_url': 'https://api.mandiprices.com',  # Replace with your actual mandi API URL
-    'endpoint': '/prices',  # Replace with your actual endpoint
+    'base_url': 'https://mock-mandi-api.local',  # Mock API for demo
+    'endpoint': '/prices',  # Mock endpoint
     'method': 'GET',
     'auth_type': 'Bearer',  # or 'API-Key', 'Basic', etc.
     'parameters': {

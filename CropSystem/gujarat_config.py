@@ -95,6 +95,56 @@ GUJARAT_CROPS = {
         'soil_preference': 'Deep alluvial soil',
         'water_requirement': 'High',
         'major_districts': ['Surat', 'Bharuch', 'Valsad', 'Navsari']
+    },
+    'castor': {
+        'gujarati_name': 'એરંડી',
+        'regions': ['north_gujarat', 'central_gujarat', 'saurashtra'],
+        'season': 'Kharif',
+        'planting_months': ['June', 'July'],
+        'harvest_months': ['December', 'February'],
+        'soil_preference': 'Well-drained sandy loam',
+        'water_requirement': 'Low to medium',
+        'major_districts': ['Ahmedabad', 'Mehsana', 'Rajkot', 'Vadodara']
+    },
+    'bajra': {
+        'gujarati_name': 'બાજરી',
+        'regions': ['north_gujarat', 'central_gujarat'],
+        'season': 'Kharif',
+        'planting_months': ['June', 'July'],
+        'harvest_months': ['September', 'October'],
+        'soil_preference': 'Sandy loam, well-drained',
+        'water_requirement': 'Low',
+        'major_districts': ['Ahmedabad', 'Mehsana', 'Patan', 'Banaskantha']
+    },
+    'jowar': {
+        'gujarati_name': 'જુવાર',
+        'regions': ['north_gujarat', 'central_gujarat'],
+        'season': 'Kharif',
+        'planting_months': ['June', 'July'],
+        'harvest_months': ['September', 'October'],
+        'soil_preference': 'Well-drained loamy soil',
+        'water_requirement': 'Low to medium',
+        'major_districts': ['Ahmedabad', 'Mehsana', 'Vadodara', 'Anand']
+    },
+    'sesame': {
+        'gujarati_name': 'તલ',
+        'regions': ['saurashtra'],
+        'season': 'Kharif',
+        'planting_months': ['June', 'July'],
+        'harvest_months': ['September', 'October'],
+        'soil_preference': 'Sandy loam, well-drained',
+        'water_requirement': 'Low to medium',
+        'major_districts': ['Rajkot', 'Jamnagar', 'Bhavnagar', 'Amreli']
+    },
+    'mustard': {
+        'gujarati_name': 'સરસો',
+        'regions': ['north_gujarat', 'central_gujarat'],
+        'season': 'Rabi',
+        'planting_months': ['October', 'November'],
+        'harvest_months': ['February', 'March'],
+        'soil_preference': 'Clay loam, fertile',
+        'water_requirement': 'Medium',
+        'major_districts': ['Ahmedabad', 'Mehsana', 'Vadodara', 'Anand']
     }
 }
 

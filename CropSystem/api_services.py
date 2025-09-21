@@ -60,9 +60,14 @@ class APIService:
             logger.error(f"Error fetching weather data: {e}")
             return self._get_gujarat_sample_weather_data(location)
     
-    def get_soil_data(self, lat, lon):
+    def get_soil_data(self, lat, lon, location=None):
         """Fetch soil data using the user's soil API key"""
         try:
+            # Check if using mock API - return sample data immediately
+            if 'mock-soil-api.local' in SOIL_API_CONFIG['base_url']:
+                logger.info("Using mock soil API - returning sample data")
+                return self._get_gujarat_sample_soil_data(lat, lon, location)
+            
             # Use the user's soil API with the provided key
             soil_api_endpoint = f"{SOIL_API_CONFIG['base_url']}{SOIL_API_CONFIG['endpoint']}"
             
@@ -130,9 +135,14 @@ class APIService:
             logger.error(f"Error fetching coordinates: {e}")
             return self._get_gujarat_coordinates(location)
     
-    def get_mandi_prices(self, crop_name):
-        """Fetch mandi prices using the user's mandi API key"""
+    def get_mandi_prices(self, crop_name, location=None):
+        """Fetch location-specific mandi prices using the user's mandi API key"""
         try:
+            # Check if using mock API - return sample data immediately
+            if 'mock-mandi-api.local' in MANDI_API_CONFIG['base_url']:
+                logger.info("Using mock mandi API - returning sample data")
+                return self._get_gujarat_mandi_prices(crop_name, location)
+            
             # Use the user's mandi API with the provided key
             mandi_api_endpoint = f"{MANDI_API_CONFIG['base_url']}{MANDI_API_CONFIG['endpoint']}"
             
@@ -319,29 +329,90 @@ class APIService:
                 }
             }
             
-            return gujarat_crop_calendar.get(crop_name.lower(), {
-                'planting_start': 'Varies by region',
-                'planting_end': 'Varies by region',
-                'harvest_start': 'Varies by region',
-                'harvest_end': 'Varies by region',
-                'gujarat_notes': 'Check with local agricultural extension office'
-            })
+            # Try to find crop by partial match
+            crop_name_lower = crop_name.lower()
+            for crop_key, crop_data in gujarat_crop_calendar.items():
+                if crop_key in crop_name_lower or crop_name_lower in crop_key:
+                    return crop_data
+            
+            # If no match found, return default based on crop type
+            if any(word in crop_name_lower for word in ['cotton', 'kapas']):
+                return gujarat_crop_calendar['cotton']
+            elif any(word in crop_name_lower for word in ['groundnut', 'shengda', 'peanut']):
+                return gujarat_crop_calendar['groundnut']
+            elif any(word in crop_name_lower for word in ['wheat', 'ghau', 'gahu']):
+                return gujarat_crop_calendar['wheat']
+            elif any(word in crop_name_lower for word in ['rice', 'chokha', 'chawal']):
+                return gujarat_crop_calendar['rice']
+            elif any(word in crop_name_lower for word in ['maize', 'makai', 'corn']):
+                return gujarat_crop_calendar['maize']
+            elif any(word in crop_name_lower for word in ['sugarcane', 'sherdi', 'ganna']):
+                return gujarat_crop_calendar['sugarcane']
+            elif any(word in crop_name_lower for word in ['castor', 'erandi', 'castor seed']):
+                return {
+                    'planting_start': 'June',
+                    'planting_end': 'July',
+                    'harvest_start': 'December',
+                    'harvest_end': 'February',
+                    'gujarat_notes': 'Major oilseed crop in Gujarat, drought-resistant'
+                }
+            elif any(word in crop_name_lower for word in ['bajra', 'pearl millet']):
+                return gujarat_crop_calendar['bajra']
+            elif any(word in crop_name_lower for word in ['jowar', 'sorghum']):
+                return gujarat_crop_calendar['jowar']
+            elif any(word in crop_name_lower for word in ['sesame', 'til']):
+                return gujarat_crop_calendar['sesame']
+            elif any(word in crop_name_lower for word in ['mustard', 'sarson', 'rapeseed']):
+                return gujarat_crop_calendar['mustard']
+            else:
+                return {
+                    'planting_start': 'June',
+                    'planting_end': 'July',
+                    'harvest_start': 'October',
+                    'harvest_end': 'November',
+                    'gujarat_notes': 'Kharif crop - check with local agricultural extension office'
+                }
         except Exception as e:
             logger.error(f"Error getting planting/harvest times: {e}")
             return None
 
     # Gujarat-specific sample data methods
     def _get_gujarat_sample_weather_data(self, location):
-        """Return sample weather data for Gujarat cities"""
+        """Return location-specific weather data for Gujarat cities"""
         gujarat_weather = {
+            # North Gujarat - Lower rainfall, higher temperatures
             'ahmedabad': {'temperature': 32.5, 'humidity': 45.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'surat': {'temperature': 30.2, 'humidity': 65.0, 'rainfall': 2.5, 'description': 'partly cloudy'},
-            'vadodara': {'temperature': 31.8, 'humidity': 50.0, 'rainfall': 0.0, 'description': 'clear sky'},
+            'gandhinagar': {'temperature': 33.0, 'humidity': 42.0, 'rainfall': 0.0, 'description': 'sunny'},
+            'mahesana': {'temperature': 34.2, 'humidity': 35.0, 'rainfall': 0.0, 'description': 'sunny'},
+            'patan': {'temperature': 33.5, 'humidity': 38.0, 'rainfall': 0.0, 'description': 'sunny'},
+            'banas kantha': {'temperature': 34.0, 'humidity': 40.0, 'rainfall': 0.0, 'description': 'sunny'},
+            'sabarkantha': {'temperature': 32.8, 'humidity': 43.0, 'rainfall': 0.0, 'description': 'sunny'},
+            
+            # Saurashtra - Moderate rainfall, coastal influence
             'rajkot': {'temperature': 33.1, 'humidity': 40.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'bhavnagar': {'temperature': 29.5, 'humidity': 70.0, 'rainfall': 5.0, 'description': 'light rain'},
             'jamnagar': {'temperature': 32.0, 'humidity': 55.0, 'rainfall': 0.0, 'description': 'clear sky'},
+            'bhavnagar': {'temperature': 29.5, 'humidity': 70.0, 'rainfall': 5.0, 'description': 'light rain'},
+            'amreli': {'temperature': 31.5, 'humidity': 48.0, 'rainfall': 0.0, 'description': 'sunny'},
+            'junagadh': {'temperature': 30.8, 'humidity': 52.0, 'rainfall': 0.0, 'description': 'clear sky'},
+            'porbandar': {'temperature': 29.0, 'humidity': 68.0, 'rainfall': 3.5, 'description': 'light rain'},
+            'surendranagar': {'temperature': 33.5, 'humidity': 38.0, 'rainfall': 0.0, 'description': 'sunny'},
+            'kutch': {'temperature': 35.0, 'humidity': 30.0, 'rainfall': 0.0, 'description': 'hot and dry'},
+            
+            # South Gujarat - Higher rainfall, humid
+            'surat': {'temperature': 30.2, 'humidity': 65.0, 'rainfall': 2.5, 'description': 'partly cloudy'},
+            'valsad': {'temperature': 28.5, 'humidity': 75.0, 'rainfall': 8.0, 'description': 'light rain'},
+            'navsari': {'temperature': 29.8, 'humidity': 70.0, 'rainfall': 4.5, 'description': 'partly cloudy'},
+            'bharuch': {'temperature': 31.0, 'humidity': 60.0, 'rainfall': 1.5, 'description': 'partly cloudy'},
+            'narmada': {'temperature': 30.5, 'humidity': 62.0, 'rainfall': 3.0, 'description': 'partly cloudy'},
+            'tapi': {'temperature': 29.5, 'humidity': 68.0, 'rainfall': 6.0, 'description': 'light rain'},
+            'dangs': {'temperature': 26.0, 'humidity': 80.0, 'rainfall': 12.0, 'description': 'heavy rain'},
+            
+            # Central Gujarat - Mixed conditions
+            'vadodara': {'temperature': 31.8, 'humidity': 50.0, 'rainfall': 0.0, 'description': 'clear sky'},
             'anand': {'temperature': 30.5, 'humidity': 60.0, 'rainfall': 1.0, 'description': 'partly cloudy'},
-            'mehsana': {'temperature': 34.2, 'humidity': 35.0, 'rainfall': 0.0, 'description': 'sunny'}
+            'kheda': {'temperature': 31.2, 'humidity': 55.0, 'rainfall': 0.5, 'description': 'clear sky'},
+            'panchmahal': {'temperature': 30.8, 'humidity': 58.0, 'rainfall': 1.5, 'description': 'partly cloudy'},
+            'dahod': {'temperature': 29.5, 'humidity': 65.0, 'rainfall': 2.0, 'description': 'partly cloudy'},
         }
         
         location_lower = location.lower()
@@ -352,17 +423,59 @@ class APIService:
         # Default Gujarat weather
         return {'temperature': 31.0, 'humidity': 55.0, 'rainfall': 1.0, 'description': 'typical gujarat weather'}
     
-    def _get_gujarat_sample_soil_data(self, lat, lon):
-        """Return sample soil data for Gujarat regions"""
-        # Gujarat has diverse soil types: Black soil (North), Red soil (Saurashtra), Alluvial soil (South)
+    def _get_gujarat_sample_soil_data(self, lat, lon, location=None):
+        """Return location-specific soil data for Gujarat regions"""
+        # Location-specific soil data based on actual Gujarat soil characteristics
+        location_soil_data = {
+            # North Gujarat - Black soil (Regur)
+            'ahmedabad': {'N': 85.0, 'P': 42.0, 'K': 195.0, 'ph': 7.4, 'soil_type': 'Black soil (Regur)'},
+            'gandhinagar': {'N': 82.0, 'P': 40.0, 'K': 190.0, 'ph': 7.3, 'soil_type': 'Black soil (Regur)'},
+            'mahesana': {'N': 88.0, 'P': 45.0, 'K': 200.0, 'ph': 7.5, 'soil_type': 'Black soil (Regur)'},
+            'patan': {'N': 80.0, 'P': 38.0, 'K': 185.0, 'ph': 7.2, 'soil_type': 'Black soil (Regur)'},
+            'banas kantha': {'N': 75.0, 'P': 35.0, 'K': 175.0, 'ph': 7.1, 'soil_type': 'Black soil (Regur)'},
+            'sabarkantha': {'N': 78.0, 'P': 36.0, 'K': 180.0, 'ph': 7.2, 'soil_type': 'Black soil (Regur)'},
+            
+            # Saurashtra - Red soil and Black soil
+            'rajkot': {'N': 70.0, 'P': 30.0, 'K': 160.0, 'ph': 7.0, 'soil_type': 'Red soil'},
+            'jamnagar': {'N': 68.0, 'P': 28.0, 'K': 155.0, 'ph': 6.9, 'soil_type': 'Red soil'},
+            'bhavnagar': {'N': 72.0, 'P': 32.0, 'K': 165.0, 'ph': 7.1, 'soil_type': 'Red soil'},
+            'amreli': {'N': 65.0, 'P': 25.0, 'K': 150.0, 'ph': 6.8, 'soil_type': 'Red soil'},
+            'junagadh': {'N': 67.0, 'P': 27.0, 'K': 152.0, 'ph': 6.9, 'soil_type': 'Red soil'},
+            'porbandar': {'N': 63.0, 'P': 24.0, 'K': 148.0, 'ph': 6.7, 'soil_type': 'Red soil'},
+            'surendranagar': {'N': 69.0, 'P': 29.0, 'K': 158.0, 'ph': 7.0, 'soil_type': 'Red soil'},
+            'kutch': {'N': 60.0, 'P': 22.0, 'K': 140.0, 'ph': 6.5, 'soil_type': 'Sandy soil'},
+            
+            # South Gujarat - Alluvial soil
+            'surat': {'N': 90.0, 'P': 48.0, 'K': 210.0, 'ph': 7.6, 'soil_type': 'Alluvial soil'},
+            'valsad': {'N': 92.0, 'P': 50.0, 'K': 215.0, 'ph': 7.7, 'soil_type': 'Alluvial soil'},
+            'navsari': {'N': 89.0, 'P': 47.0, 'K': 208.0, 'ph': 7.5, 'soil_type': 'Alluvial soil'},
+            'bharuch': {'N': 87.0, 'P': 45.0, 'K': 205.0, 'ph': 7.4, 'soil_type': 'Alluvial soil'},
+            'narmada': {'N': 85.0, 'P': 43.0, 'K': 200.0, 'ph': 7.3, 'soil_type': 'Alluvial soil'},
+            'tapi': {'N': 88.0, 'P': 46.0, 'K': 212.0, 'ph': 7.6, 'soil_type': 'Alluvial soil'},
+            'dangs': {'N': 95.0, 'P': 52.0, 'K': 220.0, 'ph': 7.8, 'soil_type': 'Alluvial soil'},
+            
+            # Central Gujarat - Mixed soil types
+            'vadodara': {'N': 83.0, 'P': 41.0, 'K': 192.0, 'ph': 7.3, 'soil_type': 'Mixed soil'},
+            'anand': {'N': 81.0, 'P': 39.0, 'K': 188.0, 'ph': 7.2, 'soil_type': 'Mixed soil'},
+            'kheda': {'N': 79.0, 'P': 37.0, 'K': 182.0, 'ph': 7.1, 'soil_type': 'Mixed soil'},
+            'panchmahal': {'N': 76.0, 'P': 34.0, 'K': 178.0, 'ph': 7.0, 'soil_type': 'Mixed soil'},
+            'dahod': {'N': 74.0, 'P': 33.0, 'K': 175.0, 'ph': 6.9, 'soil_type': 'Mixed soil'},
+        }
+        
+        # Get location-specific data or default
+        location_lower = location.lower() if location else ''
+        soil_data = location_soil_data.get(location_lower, {
+            'N': 75.0, 'P': 35.0, 'K': 180.0, 'ph': 7.2, 'soil_type': 'Mixed soil'
+        })
+        
         return {
-            'N': 75.0,  # Medium nitrogen content
-            'P': 35.0,  # Low to medium phosphorus
-            'K': 180.0, # High potassium (typical of Gujarat soils)
-            'ph': 7.2,  # Slightly alkaline (typical of Gujarat)
+            'N': soil_data['N'],
+            'P': soil_data['P'],
+            'K': soil_data['K'],
+            'ph': soil_data['ph'],
             'organic_carbon': 37.5,
-            'soil_type': 'Black soil (North Gujarat) / Red soil (Saurashtra) / Alluvial (South Gujarat)',
-            'source': 'Sample data'
+            'soil_type': soil_data['soil_type'],
+            'source': 'Location-specific sample data'
         }
     
     def _get_gujarat_coordinates(self, location):
@@ -390,8 +503,8 @@ class APIService:
         # Default to Ahmedabad coordinates
         return {'lat': 23.0225, 'lon': 72.5714}
     
-    def _get_gujarat_mandi_prices(self, crop_name):
-        """Return sample mandi prices for Gujarat markets"""
+    def _get_gujarat_mandi_prices(self, crop_name, location=None):
+        """Return location-specific mandi prices for Gujarat markets"""
         # Gujarat mandi prices (approximate, based on recent trends)
         gujarat_crop_prices = {
             'cotton': 6500,      # Major crop in Gujarat
@@ -414,26 +527,92 @@ class APIService:
             'sesame': 4500,      # Oilseed
             'mustard': 4200,     # Oilseed
             'bajra': 1600,       # Millet
-            'jowar': 1400        # Sorghum
+            'jowar': 1400,       # Sorghum
+            'castor': 3500,      # Castor seed
+            'castor seed': 3500, # Castor seed
+            'erandi': 3500,      # Castor seed in Gujarati
+            'arhar': 6000,       # Pigeon pea
+            'tur': 6000,         # Pigeon pea
+            'moong': 7000,       # Green gram
+            'urad': 6500,        # Black gram
+            'moth': 5500,        # Moth bean
+            'gram': 4500,        # Chickpea
+            'rapeseed': 4200,    # Rapeseed
+            'mustard': 4200,     # Mustard
+            'banana': 2000,      # Banana
+            'mango': 3000,       # Mango
+            'coconut': 1500,     # Coconut
+            'spices': 5000,      # General spices
+            'medicinal': 8000    # Medicinal plants
         }
         
-        price = gujarat_crop_prices.get(crop_name.lower(), 2500)
+        # Try exact match first
+        price = gujarat_crop_prices.get(crop_name.lower(), None)
         
-        # Major Gujarat mandis
-        gujarat_mandis = [
-            'APMC Ahmedabad', 'APMC Surat', 'APMC Vadodara', 
-            'APMC Rajkot', 'APMC Bhavnagar', 'APMC Jamnagar',
-            'APMC Anand', 'APMC Mehsana', 'APMC Gandhinagar'
-        ]
+        # If no exact match, try partial matching
+        if price is None:
+            crop_name_lower = crop_name.lower()
+            for crop_key, crop_price in gujarat_crop_prices.items():
+                if crop_key in crop_name_lower or crop_name_lower in crop_key:
+                    price = crop_price
+                    break
+            
+            # If still no match, use default
+            if price is None:
+                price = 2500
+        
+        # Location-specific price adjustments and market names
+        location_adjustments = {
+            # North Gujarat - Higher prices due to better infrastructure
+            'ahmedabad': {'adjustment': 1.05, 'market': 'APMC Ahmedabad'},
+            'gandhinagar': {'adjustment': 1.03, 'market': 'APMC Gandhinagar'},
+            'mahesana': {'adjustment': 1.02, 'market': 'APMC Mehsana'},
+            'patan': {'adjustment': 1.01, 'market': 'APMC Patan'},
+            'banas kantha': {'adjustment': 1.00, 'market': 'APMC Banaskantha'},
+            'sabarkantha': {'adjustment': 1.01, 'market': 'APMC Sabarkantha'},
+            
+            # Saurashtra - Moderate prices
+            'rajkot': {'adjustment': 0.95, 'market': 'APMC Rajkot'},
+            'jamnagar': {'adjustment': 0.94, 'market': 'APMC Jamnagar'},
+            'bhavnagar': {'adjustment': 0.93, 'market': 'APMC Bhavnagar'},
+            'amreli': {'adjustment': 0.92, 'market': 'APMC Amreli'},
+            'junagadh': {'adjustment': 0.91, 'market': 'APMC Junagadh'},
+            'porbandar': {'adjustment': 0.90, 'market': 'APMC Porbandar'},
+            'surendranagar': {'adjustment': 0.92, 'market': 'APMC Surendranagar'},
+            'kutch': {'adjustment': 0.88, 'market': 'APMC Kutch'},
+            
+            # South Gujarat - Higher prices due to better market access
+            'surat': {'adjustment': 1.08, 'market': 'APMC Surat'},
+            'valsad': {'adjustment': 1.07, 'market': 'APMC Valsad'},
+            'navsari': {'adjustment': 1.06, 'market': 'APMC Navsari'},
+            'bharuch': {'adjustment': 1.05, 'market': 'APMC Bharuch'},
+            'narmada': {'adjustment': 1.04, 'market': 'APMC Narmada'},
+            'tapi': {'adjustment': 1.03, 'market': 'APMC Tapi'},
+            'dangs': {'adjustment': 1.02, 'market': 'APMC Dangs'},
+            
+            # Central Gujarat - Mixed prices
+            'vadodara': {'adjustment': 1.00, 'market': 'APMC Vadodara'},
+            'anand': {'adjustment': 0.99, 'market': 'APMC Anand'},
+            'kheda': {'adjustment': 0.98, 'market': 'APMC Kheda'},
+            'panchmahal': {'adjustment': 0.97, 'market': 'APMC Panchmahal'},
+            'dahod': {'adjustment': 0.96, 'market': 'APMC Dahod'},
+        }
+        
+        # Get location-specific adjustment
+        location_lower = location.lower() if location else 'ahmedabad'
+        location_data = location_adjustments.get(location_lower, {'adjustment': 1.00, 'market': f'APMC {location}'})
+        
+        # Apply location-specific price adjustment
+        adjusted_price = int(price * location_data['adjustment'])
         
         return {
             'crop': crop_name,
-            'price_per_quintal': price,
-            'market': 'Gujarat APMC Market',
+            'price_per_quintal': adjusted_price,
+            'market': location_data['market'],
             'date': datetime.now().strftime('%Y-%m-%d'),
-            'region': 'Gujarat, India',
-            'notes': 'Prices may vary by mandi and season',
-            'source': 'Sample data'
+            'region': f'{location}, Gujarat, India',
+            'notes': f'Location-specific prices for {location}',
+            'source': 'Location-adjusted sample data'
         }
 
 # Global API service instance

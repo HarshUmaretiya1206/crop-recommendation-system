@@ -1,12 +1,44 @@
 from django import forms
 
+# Gujarat locations for dropdown - Only locations with actual data
+GUJARAT_LOCATIONS = [
+    ('', 'Select a location...'),
+    # Locations with actual data from the database
+    ('Ahmedabad', 'Ahmedabad'),
+    ('Amreli', 'Amreli'),
+    ('Anand', 'Anand'),
+    ('Banas Kantha', 'Banas Kantha'),
+    ('Bharuch', 'Bharuch'),
+    ('Bhavnagar', 'Bhavnagar'),
+    ('Dahod', 'Dahod'),
+    ('Dangs', 'Dangs'),
+    ('Gandhinagar', 'Gandhinagar'),
+    ('Jamnagar', 'Jamnagar'),
+    ('Junagadh', 'Junagadh'),
+    ('Kheda', 'Kheda'),
+    ('Kutch', 'Kutch'),
+    ('Mahesana', 'Mahesana'),
+    ('Narmada', 'Narmada'),
+    ('Navsari', 'Navsari'),
+    ('Panchmahal', 'Panchmahal'),
+    ('Patan', 'Patan'),
+    ('Porbandar', 'Porbandar'),
+    ('Rajkot', 'Rajkot'),
+    ('Sabarkantha', 'Sabarkantha'),
+    ('Surat', 'Surat'),
+    ('Surendranagar', 'Surendranagar'),
+    ('Tapi', 'Tapi'),
+    ('Vadodara', 'Vadodara'),
+    ('Valsad', 'Valsad'),
+]
+
 class CropForm(forms.Form):
-    location = forms.CharField(
-        label='Location', 
-        max_length=100,
-        widget=forms.TextInput(attrs={
-            'placeholder': 'Enter city name (e.g., Mumbai, Delhi)',
-            'class': 'form-control'
+    location = forms.ChoiceField(
+        label='Location (District/City)', 
+        choices=GUJARAT_LOCATIONS,
+        widget=forms.Select(attrs={
+            'class': 'form-control',
+            'id': 'id_location'
         }),
         required=True
     )
