@@ -1,4 +1,34 @@
 $(document).ready(function () {
+    // Improve location dropdown display
+    function initializeLocationDropdown() {
+        const locationSelect = $('#id_location');
+        
+        // Ensure proper text display
+        locationSelect.css({
+            'font-size': '1rem',
+            'color': '#2c3e50',
+            'font-weight': '500'
+        });
+        
+        // Handle placeholder-like behavior for first option
+        locationSelect.on('change', function() {
+            const selectedValue = $(this).val();
+            if (selectedValue === '') {
+                $(this).css('color', '#6c757d');
+            } else {
+                $(this).css('color', '#2c3e50');
+            }
+        });
+        
+        // Initialize color based on current value
+        if (locationSelect.val() === '') {
+            locationSelect.css('color', '#6c757d');
+        }
+    }
+    
+    // Initialize dropdown
+    initializeLocationDropdown();
+    
     // Auto-fill data when location dropdown changes
     $('#id_location').on('change', function () {
         var location = $(this).val();
@@ -33,11 +63,24 @@ $(document).ready(function () {
                     return;
                 }
 
-                // Fill form with fetched data
+                // Fill form with fetched data (preserve 0 values)
                 if (data.weather) {
-                    document.getElementById('id_temperature').value = data.weather.temperature || '';
-                    document.getElementById('id_humidity').value = data.weather.humidity || '';
-                    document.getElementById('id_rainfall').value = data.weather.rainfall || '';
+                    if (data.weather.temperature !== undefined && data.weather.temperature !== null) {
+                        document.getElementById('id_temperature').value = data.weather.temperature;
+                    } else {
+                        document.getElementById('id_temperature').value = '';
+                    }
+                    if (data.weather.humidity !== undefined && data.weather.humidity !== null) {
+                        document.getElementById('id_humidity').value = data.weather.humidity;
+                    } else {
+                        document.getElementById('id_humidity').value = '';
+                    }
+                    if (data.weather.rainfall !== undefined && data.weather.rainfall !== null) {
+                        document.getElementById('id_rainfall').value = data.weather.rainfall;
+                    } else {
+                        // keep default 0 when API doesn't supply rainfall
+                        document.getElementById('id_rainfall').value = 0;
+                    }
                 }
 
                 if (data.soil) {
@@ -61,6 +104,12 @@ $(document).ready(function () {
         }
     });
     
+    // Auto-fetch if a location is already selected on page load
+    const initialLocation = $('#id_location').val();
+    if (initialLocation && initialLocation !== '') {
+        $('#id_location').trigger('change');
+    }
+    
     // Show location information
     function showLocationInfo(location, data) {
         // Location region mapping
@@ -82,8 +131,8 @@ $(document).ready(function () {
         var climate = data.weather ? data.weather.description : 'Temperate';
         var rainfall = data.weather ? data.weather.rainfall + ' mm' : 'Variable';
         
-        // Update location info display
-        document.getElementById('selected-location-name').textContent = location;
+        // Update location info display with proper formatting
+        document.getElementById('selected-location-name').textContent = location.charAt(0).toUpperCase() + location.slice(1).toLowerCase();
         document.getElementById('location-region').textContent = region;
         document.getElementById('location-soil').textContent = soilType;
         document.getElementById('location-climate').textContent = climate;

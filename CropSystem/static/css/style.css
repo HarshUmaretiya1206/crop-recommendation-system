@@ -99,6 +99,9 @@ body {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
+    font-size: 1rem;
+    color: #2c3e50;
+    line-height: 1.5;
 }
 
 .form-group select:focus {
@@ -112,15 +115,34 @@ body {
     padding: 10px;
     background-color: white;
     color: #2c3e50;
+    font-size: 1rem;
+    line-height: 1.5;
 }
 
 .form-group select option:hover {
     background-color: #f8f9fa;
+    color: #2c3e50;
 }
 
 .form-group select option:checked {
     background-color: #3498db;
     color: white;
+}
+
+/* Location dropdown specific styling */
+.location-dropdown {
+    font-weight: 500;
+    min-height: 48px;
+}
+
+.location-dropdown option:first-child {
+    color: #6c757d;
+    font-style: italic;
+}
+
+.location-dropdown option:not(:first-child) {
+    color: #2c3e50;
+    font-weight: 500;
 }
 
 /* Form text styling */

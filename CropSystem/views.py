@@ -35,6 +35,7 @@ def home(request):
     """Main view for Gujarat crop prediction"""
     predicted_crop = None
     crop_info = None
+    alternative_crops = []
     form = CropForm()
     
     if request.method == 'POST':
@@ -60,6 +61,33 @@ def home(request):
                                              columns=['N', 'P', 'K', 'temperature', 'humidity', 'ph', 'rainfall'])
                     prediction = gujarat_specific_model.predict(features_df)
                     predicted_crop_key = gujarat_specific_encoder.inverse_transform(prediction)[0]
+
+                    # Compute alternative crops (top-3 by probability) when available
+                    try:
+                        if hasattr(gujarat_specific_model, 'predict_proba'):
+                            proba = gujarat_specific_model.predict_proba(features_df)[0]
+                            classes = gujarat_specific_encoder.inverse_transform(
+                                np.arange(len(proba))
+                            )
+                            # Pair and sort
+                            class_probs = sorted(
+                                [(cls, float(p)) for cls, p in zip(classes, proba)],
+                                key=lambda x: x[1],
+                                reverse=True
+                            )
+                            for cls, p in class_probs:
+                                if cls == predicted_crop_key:
+                                    continue
+                                # Map pretty name
+                                name = gujarat_crop_mapping.get(cls, cls.title()) if gujarat_crop_mapping else cls.title()
+                                alternative_crops.append({
+                                    'name': name,
+                                    'probability': round(p * 100.0, 1)
+                                })
+                                if len(alternative_crops) >= 3:
+                                    break
+                    except Exception:
+                        pass
                     
                     # Map to proper crop name
                     if gujarat_crop_mapping and predicted_crop_key in gujarat_crop_mapping:
@@ -72,6 +100,25 @@ def home(request):
                 else:
                     predicted_crop = "Model not available"
 
+                # Fallback alternatives based on district historical production if none collected
+                if not alternative_crops and district_crop_db is not None and location:
+                    try:
+                        district_rows = district_crop_db[
+                            district_crop_db['district'].str.lower() == location.lower()
+                        ].sort_values('avg_production', ascending=False)
+                        for _, row in district_rows.iterrows():
+                            crop_key = str(row['crop'])
+                            pretty = crop_key.title()
+                            if gujarat_crop_mapping:
+                                # try mapping if key stored lowercase
+                                pretty = gujarat_crop_mapping.get(crop_key.lower(), pretty)
+                            if pretty != predicted_crop and pretty not in [c['name'] for c in alternative_crops]:
+                                alternative_crops.append({'name': pretty, 'probability': None})
+                            if len(alternative_crops) >= 3:
+                                break
+                    except Exception:
+                        pass
+
             except Exception as e:
                 print("Error during prediction:", e)
                 predicted_crop = "Error occurred during prediction"
@@ -81,7 +128,8 @@ def home(request):
         'predicted_crop': predicted_crop,
         'crop_info': crop_info,
         'gujarat_regions': GUJARAT_REGIONS,
-        'gujarat_crops': GUJARAT_CROPS
+        'gujarat_crops': GUJARAT_CROPS,
+        'alternative_crops': alternative_crops
     })
 
 def dashboard(request):
@@ -118,6 +166,13 @@ def dashboard(request):
     # Get seasonal data
     seasonal_data = get_seasonal_analysis()
     
+    # Prepare chart data (first 5 entries)
+    top_crops_labels = top_crops['crop'].head(5).tolist()
+    top_crops_values = [float(v) for v in top_crops['avg_production'].head(5).tolist()]
+    
+    top_districts_labels = top_districts['district'].head(5).tolist()
+    top_districts_values = [float(v) for v in top_districts['total_production'].head(5).tolist()]
+    
     context = {
         'district_stats': district_stats.to_dict('records'),
         'crop_stats': crop_stats.to_dict('records'),
@@ -126,7 +181,12 @@ def dashboard(request):
         'seasonal_data': seasonal_data,
         'total_districts': len(district_stats),
         'total_crops': len(crop_stats),
-        'gujarat_regions': GUJARAT_REGIONS
+        'gujarat_regions': GUJARAT_REGIONS,
+        # Chart.js arrays
+        'top_crops_labels': json.dumps(top_crops_labels),
+        'top_crops_values': json.dumps(top_crops_values),
+        'top_districts_labels': json.dumps(top_districts_labels),
+        'top_districts_values': json.dumps(top_districts_values)
     }
     
     return render(request, 'dashboard.html', context)
@@ -152,8 +212,35 @@ def district_detail(request, district_name):
         'total_production': district_data['avg_production'].sum()
     }
     
-    # Get crops for this district
-    crops = district_data.to_dict('records')
+    # Get crops for this district and normalize fields
+    raw_crops = district_data.to_dict('records')
+    crops = []
+    try:
+        import ast
+        for item in raw_crops:
+            normalized = dict(item)
+            seasons_val = normalized.get('seasons')
+            if isinstance(seasons_val, str):
+                try:
+                    parsed = ast.literal_eval(seasons_val)
+                    if isinstance(parsed, (list, tuple)):
+                        normalized['seasons'] = list(parsed)
+                    else:
+                        normalized['seasons'] = [str(parsed)]
+                except Exception:
+                    normalized['seasons'] = [seasons_val]
+            elif seasons_val is None:
+                normalized['seasons'] = []
+            # Ensure numeric types are JSON serializable primitives
+            for k in ['avg_area', 'avg_production', 'avg_temp', 'avg_rainfall']:
+                if k in normalized:
+                    try:
+                        normalized[k] = float(normalized[k])
+                    except Exception:
+                        pass
+            crops.append(normalized)
+    except Exception:
+        crops = raw_crops
     
     # Get region information
     region_info = get_district_region(district_name)
@@ -188,6 +275,9 @@ def fetch_location_data(request):
             soil_data = None
             if coords:
                 soil_data = api_service.get_soil_data(coords['lat'], coords['lon'], location)
+            # Fallback to location-based soil mapping when API/coords fail
+            if not soil_data:
+                soil_data = api_service.get_soil_data_by_location(location)
             
             # Get Gujarat-specific data
             gujarat_data = get_gujarat_location_data(location)

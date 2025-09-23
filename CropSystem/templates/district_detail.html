@@ -160,13 +160,21 @@
                                 <td>{{ crop.avg_temp|floatformat:1 }}</td>
                                 <td>{{ crop.avg_rainfall|floatformat:1 }}</td>
                                 <td>
-                                    {% for season in crop.seasons %}
-                                        <span class="badge bg-secondary">{{ season }}</span>
-                                    {% endfor %}
+                                    {% if crop.seasons %}
+                                        {% if crop.seasons.0 %}
+                                            {% for s in crop.seasons %}
+                                                <span class="badge bg-secondary">{{ s }}</span>
+                                            {% endfor %}
+                                        {% else %}
+                                            {{ crop.seasons }}
+                                        {% endif %}
+                                    {% else %}
+                                        —
+                                    {% endif %}
                                 </td>
                                 <td>{{ crop.years_data }}</td>
                                 <td>
-                                    <button class="btn btn-sm btn-outline-primary" onclick="showCropDetails('{{ crop.crop }}')">
+                                    <button class="btn btn-sm btn-outline-primary" onclick="showCropDetails('{{ crop.crop|escapejs }}')">
                                         <i class="fas fa-info-circle"></i> Details
                                     </button>
                                 </td>
@@ -197,15 +205,26 @@
     {% endif %}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    {{ gujarat_crops|json_script:"gujarat-crops-data" }}
+    {{ crops|json_script:"district-crops-data" }}
     <script>
-        function showCropDetails(cropName) {
-            // Find crop info from gujarat_crops
-            const cropInfo = {{ gujarat_crops|safe }};
+        const cropInfo = JSON.parse(document.getElementById('gujarat-crops-data').textContent);
+        const districtCrops = JSON.parse(document.getElementById('district-crops-data').textContent);
+        
+        function formatNumber(value) {
+            try { return Number(value).toLocaleString(); } catch { return value; }
+        }
+        
+        window.showCropDetails = function(cropName) {
             const crop = cropInfo[cropName.toLowerCase()];
+            const row = (districtCrops || []).find(c => (c.crop || '').toLowerCase() === cropName.toLowerCase());
+            
+            let title = cropName;
+            let bodyHtml = '';
             
             if (crop) {
-                document.getElementById('cropModalTitle').textContent = cropName + ' (' + crop.gujarati_name + ')';
-                document.getElementById('cropModalBody').innerHTML = `
+                title = `${cropName} (${crop.gujarati_name})`;
+                bodyHtml += `
                     <div class="row">
                         <div class="col-md-6">
                             <h6>Basic Information</h6>
@@ -220,15 +239,38 @@
                             <p><strong>Water Requirement:</strong> ${crop.water_requirement}</p>
                             <p><strong>Major Districts:</strong> ${crop.major_districts.join(', ')}</p>
                         </div>
-                    </div>
-                `;
-            } else {
-                document.getElementById('cropModalTitle').textContent = cropName;
-                document.getElementById('cropModalBody').innerHTML = '<p>No detailed information available for this crop.</p>';
+                    </div>`;
             }
             
-            new bootstrap.Modal(document.getElementById('cropModal')).show();
-        }
+            if (row) {
+                bodyHtml += `
+                    <hr/>
+                    <h6>District Metrics</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Avg Area:</strong> ${formatNumber(row.avg_area)} hectares</p>
+                            <p><strong>Avg Production:</strong> ${formatNumber(row.avg_production)} tons</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Avg Temperature:</strong> ${row.avg_temp?.toFixed ? row.avg_temp.toFixed(1) : row.avg_temp} °C</p>
+                            <p><strong>Avg Rainfall:</strong> ${row.avg_rainfall?.toFixed ? row.avg_rainfall.toFixed(1) : row.avg_rainfall} mm</p>
+                        </div>
+                    </div>
+                    <p><strong>Seasons:</strong> ${(row.seasons || []).join(', ') || '—'}</p>
+                    <p><strong>Years of Data:</strong> ${row.years_data || '—'}</p>`;
+            }
+            
+            if (!crop && !row) {
+                bodyHtml = '<p>No detailed information available for this crop.</p>';
+            }
+            
+            document.getElementById('cropModalTitle').textContent = title;
+            document.getElementById('cropModalBody').innerHTML = bodyHtml;
+            const modalEl = document.getElementById('cropModal');
+            if (window.bootstrap && modalEl) {
+                new bootstrap.Modal(modalEl).show();
+            }
+        };
     </script>
 </body>
 </html>

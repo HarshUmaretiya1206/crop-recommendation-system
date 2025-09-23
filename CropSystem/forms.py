@@ -37,49 +37,52 @@ class CropForm(forms.Form):
         label='Location (District/City)', 
         choices=GUJARAT_LOCATIONS,
         widget=forms.Select(attrs={
-            'class': 'form-control',
-            'id': 'id_location'
+            'class': 'form-control location-dropdown',
+            'id': 'id_location',
+            'placeholder': 'Select your district/city...'
         }),
-        required=True
+        required=True,
+        initial=''
     )
     
     # Soil parameters (will be auto-filled but can be manually adjusted)
     N = forms.FloatField(
         label='Nitrogen (N)', 
         required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'readonly': 'readonly'})
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
     )
     P = forms.FloatField(
         label='Phosphorus (P)', 
         required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'readonly': 'readonly'})
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
     )
     K = forms.FloatField(
         label='Potassium (K)', 
         required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'readonly': 'readonly'})
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
     )
     ph = forms.FloatField(
         label='pH', 
         required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'readonly': 'readonly', 'step': '0.1'})
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
     )
     
     # Weather parameters (will be auto-filled)
     temperature = forms.FloatField(
         label='Temperature (°C)', 
         required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'readonly': 'readonly', 'step': '0.1'})
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
     )
     humidity = forms.FloatField(
         label='Humidity (%)', 
         required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'readonly': 'readonly', 'step': '0.1'})
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
     )
     rainfall = forms.FloatField(
         label='Rainfall (mm)', 
         required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'readonly': 'readonly', 'step': '0.1'})
+        initial=0,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
     )
     
     def clean(self):

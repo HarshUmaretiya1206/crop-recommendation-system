@@ -325,8 +325,15 @@
                 <div class="col-12">
                     <div class="form-section">
                         <div class="gujarat-header">
-                            <h2><i class="fas fa-seedling"></i> Gujarat Smart Crop Recommendation</h2>
-                            <p>Get personalized crop recommendations for your location in Gujarat</p>
+                            <h2>
+                                <i class="fas fa-seedling"></i> Gujarat Smart Crop Recommendation
+                                <br/>
+                                <small style="font-weight: 500; opacity: .95; display:inline-block; margin-top:6px;">ગુજરાત કૃષિ સલાહકારી યોજના</small>
+                            </h2>
+                            <p>
+                                Get personalized crop recommendations for your location in Gujarat
+                                <br/>
+                            </p>
                         </div>
 
                         <form method="post" id="cropForm">
@@ -434,6 +441,19 @@
                         <div class="alert alert-success">
                             <h4>{{ predicted_crop|title }}</h4>
                         </div>
+
+                        {% if alternative_crops %}
+                        <div class="alert alert-secondary">
+                            <strong>Other suitable options:</strong>
+                            <ul class="mb-0">
+                                {% for alt in alternative_crops %}
+                                <li>
+                                    {{ alt.name }}{% if alt.probability %} ({{ alt.probability }}%){% endif %}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
 
                         {% if crop_info %}
                             <!-- Basic Crop Information -->
@@ -637,11 +657,24 @@
                     return;
                 }
 
-                // Fill form with fetched data
+                // Fill form with fetched data (preserve 0 values)
                 if (data.weather) {
-                    document.getElementById('id_temperature').value = data.weather.temperature || '';
-                    document.getElementById('id_humidity').value = data.weather.humidity || '';
-                    document.getElementById('id_rainfall').value = data.weather.rainfall || '';
+                    if (data.weather.temperature !== undefined && data.weather.temperature !== null) {
+                        document.getElementById('id_temperature').value = data.weather.temperature;
+                    } else {
+                        document.getElementById('id_temperature').value = '';
+                    }
+                    if (data.weather.humidity !== undefined && data.weather.humidity !== null) {
+                        document.getElementById('id_humidity').value = data.weather.humidity;
+                    } else {
+                        document.getElementById('id_humidity').value = '';
+                    }
+                    if (data.weather.rainfall !== undefined && data.weather.rainfall !== null) {
+                        document.getElementById('id_rainfall').value = data.weather.rainfall;
+                    } else {
+                        // keep default 0 when API doesn't supply rainfall
+                        document.getElementById('id_rainfall').value = 0;
+                    }
                 }
 
                 if (data.soil) {

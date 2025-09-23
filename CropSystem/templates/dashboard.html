@@ -242,12 +242,14 @@
     <script>
         // Top Crops Chart
         const cropsCtx = document.getElementById('cropsChart').getContext('2d');
+        const cropsLabels = {{ top_crops_labels|safe }};
+        const cropsValues = {{ top_crops_values|safe }};
         new Chart(cropsCtx, {
             type: 'doughnut',
             data: {
-                labels: {{ top_crops|slice:":5"|safe }},
+                labels: cropsLabels,
                 datasets: [{
-                    data: {{ top_crops|slice:":5"|safe }},
+                    data: cropsValues,
                     backgroundColor: [
                         '#FF6384',
                         '#36A2EB',
@@ -260,30 +262,47 @@
             options: {
                 responsive: true,
                 plugins: {
-                    legend: {
-                        position: 'bottom'
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.label}: ${ctx.parsed.toLocaleString()} tons`
+                        }
                     }
-                }
+                },
+                cutout: '50%'
             }
         });
 
         // Top Districts Chart
         const districtsCtx = document.getElementById('districtsChart').getContext('2d');
+        const districtsLabels = {{ top_districts_labels|safe }};
+        const districtsValues = {{ top_districts_values|safe }};
         new Chart(districtsCtx, {
             type: 'bar',
             data: {
-                labels: {{ top_districts|slice:":5"|safe }},
+                labels: districtsLabels,
                 datasets: [{
                     label: 'Production (tons)',
-                    data: {{ top_districts|slice:":5"|safe }},
+                    data: districtsValues,
                     backgroundColor: '#36A2EB'
                 }]
             },
             options: {
                 responsive: true,
-                scales: {
-                    y: {
-                        beginAtZero: true
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} tons`
+                        }
+                    }
+                },
+                scales: { 
+                    y: { 
+                        beginAtZero: true,
+                        title: { display: true, text: 'Production (tons)' }
+                    },
+                    x: {
+                        title: { display: true, text: 'Districts' }
                     }
                 }
             }

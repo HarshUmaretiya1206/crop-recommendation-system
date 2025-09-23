@@ -49,6 +49,15 @@ class APIService:
                 weather_desc = data['weather'][0]['description'].lower()
                 if any(word in weather_desc for word in ['rain', 'drizzle', 'shower']):
                     rainfall = 0.5  # Light rain if weather description indicates rain
+
+            # If still zero, fall back to district dummy rainfall while keeping live temp/humidity
+            if rainfall == 0:
+                try:
+                    sample = self._get_gujarat_sample_weather_data(location)
+                    if sample and isinstance(sample, dict) and 'rainfall' in sample:
+                        rainfall = float(sample['rainfall'])
+                except Exception:
+                    pass
             
             return {
                 'temperature': data['main']['temp'],
@@ -107,6 +116,24 @@ class APIService:
             logger.error(f"Error fetching soil data: {e}")
             # Return sample data as fallback
             return self._get_gujarat_sample_soil_data(lat, lon)
+
+    def get_soil_data_by_location(self, location):
+        """Return best-effort soil data using location-only mapping.
+        Useful when coordinates are unavailable or API fails.
+        """
+        try:
+            return self._get_gujarat_sample_soil_data(0, 0, location)
+        except Exception:
+            # Final fallback - sane defaults
+            return {
+                'N': 75.0,
+                'P': 35.0,
+                'K': 180.0,
+                'ph': 7.2,
+                'organic_carbon': 37.5,
+                'soil_type': 'Mixed soil',
+                'source': 'Defaults'
+            }
     
     def get_location_coordinates(self, location):
         """Get coordinates for Gujarat locations"""
@@ -379,49 +406,99 @@ class APIService:
     # Gujarat-specific sample data methods
     def _get_gujarat_sample_weather_data(self, location):
         """Return location-specific weather data for Gujarat cities"""
+        # Baseline dummy weather (temp/humidity/description) by some major locations
         gujarat_weather = {
             # North Gujarat - Lower rainfall, higher temperatures
-            'ahmedabad': {'temperature': 32.5, 'humidity': 45.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'gandhinagar': {'temperature': 33.0, 'humidity': 42.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'mahesana': {'temperature': 34.2, 'humidity': 35.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'patan': {'temperature': 33.5, 'humidity': 38.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'banas kantha': {'temperature': 34.0, 'humidity': 40.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'sabarkantha': {'temperature': 32.8, 'humidity': 43.0, 'rainfall': 0.0, 'description': 'sunny'},
+            'ahmedabad': {'temperature': 32.5, 'humidity': 45.0, 'rainfall': 1.20, 'description': 'sunny'},
+            'gandhinagar': {'temperature': 33.0, 'humidity': 42.0, 'rainfall': 1.10, 'description': 'sunny'},
+            'mahesana': {'temperature': 34.2, 'humidity': 35.0, 'rainfall': 0.80, 'description': 'sunny'},
+            'patan': {'temperature': 33.5, 'humidity': 38.0, 'rainfall': 0.90, 'description': 'sunny'},
+            'banas kantha': {'temperature': 34.0, 'humidity': 40.0, 'rainfall': 0.75, 'description': 'sunny'},
+            'sabarkantha': {'temperature': 32.8, 'humidity': 43.0, 'rainfall': 0.95, 'description': 'sunny'},
             
             # Saurashtra - Moderate rainfall, coastal influence
-            'rajkot': {'temperature': 33.1, 'humidity': 40.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'jamnagar': {'temperature': 32.0, 'humidity': 55.0, 'rainfall': 0.0, 'description': 'clear sky'},
-            'bhavnagar': {'temperature': 29.5, 'humidity': 70.0, 'rainfall': 5.0, 'description': 'light rain'},
-            'amreli': {'temperature': 31.5, 'humidity': 48.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'junagadh': {'temperature': 30.8, 'humidity': 52.0, 'rainfall': 0.0, 'description': 'clear sky'},
-            'porbandar': {'temperature': 29.0, 'humidity': 68.0, 'rainfall': 3.5, 'description': 'light rain'},
-            'surendranagar': {'temperature': 33.5, 'humidity': 38.0, 'rainfall': 0.0, 'description': 'sunny'},
-            'kutch': {'temperature': 35.0, 'humidity': 30.0, 'rainfall': 0.0, 'description': 'hot and dry'},
+            'rajkot': {'temperature': 33.1, 'humidity': 40.0, 'rainfall': 1.30, 'description': 'sunny'},
+            'jamnagar': {'temperature': 32.0, 'humidity': 55.0, 'rainfall': 2.20, 'description': 'clear sky'},
+            'bhavnagar': {'temperature': 29.5, 'humidity': 70.0, 'rainfall': 5.50, 'description': 'light rain'},
+            'amreli': {'temperature': 31.5, 'humidity': 48.0, 'rainfall': 1.10, 'description': 'sunny'},
+            'junagadh': {'temperature': 30.8, 'humidity': 52.0, 'rainfall': 1.40, 'description': 'clear sky'},
+            'porbandar': {'temperature': 29.0, 'humidity': 68.0, 'rainfall': 3.50, 'description': 'light rain'},
+            'surendranagar': {'temperature': 33.5, 'humidity': 38.0, 'rainfall': 1.00, 'description': 'sunny'},
+            'kutch': {'temperature': 35.0, 'humidity': 30.0, 'rainfall': 0.60, 'description': 'hot and dry'},
             
             # South Gujarat - Higher rainfall, humid
-            'surat': {'temperature': 30.2, 'humidity': 65.0, 'rainfall': 2.5, 'description': 'partly cloudy'},
-            'valsad': {'temperature': 28.5, 'humidity': 75.0, 'rainfall': 8.0, 'description': 'light rain'},
-            'navsari': {'temperature': 29.8, 'humidity': 70.0, 'rainfall': 4.5, 'description': 'partly cloudy'},
-            'bharuch': {'temperature': 31.0, 'humidity': 60.0, 'rainfall': 1.5, 'description': 'partly cloudy'},
-            'narmada': {'temperature': 30.5, 'humidity': 62.0, 'rainfall': 3.0, 'description': 'partly cloudy'},
-            'tapi': {'temperature': 29.5, 'humidity': 68.0, 'rainfall': 6.0, 'description': 'light rain'},
-            'dangs': {'temperature': 26.0, 'humidity': 80.0, 'rainfall': 12.0, 'description': 'heavy rain'},
+            'surat': {'temperature': 30.2, 'humidity': 65.0, 'rainfall': 4.20, 'description': 'partly cloudy'},
+            'valsad': {'temperature': 28.5, 'humidity': 75.0, 'rainfall': 8.50, 'description': 'light rain'},
+            'navsari': {'temperature': 29.8, 'humidity': 70.0, 'rainfall': 4.80, 'description': 'partly cloudy'},
+            'bharuch': {'temperature': 31.0, 'humidity': 60.0, 'rainfall': 2.10, 'description': 'partly cloudy'},
+            'narmada': {'temperature': 30.5, 'humidity': 62.0, 'rainfall': 3.20, 'description': 'partly cloudy'},
+            'tapi': {'temperature': 29.5, 'humidity': 68.0, 'rainfall': 6.30, 'description': 'light rain'},
+            'dangs': {'temperature': 26.0, 'humidity': 80.0, 'rainfall': 12.70, 'description': 'heavy rain'},
             
             # Central Gujarat - Mixed conditions
-            'vadodara': {'temperature': 31.8, 'humidity': 50.0, 'rainfall': 0.0, 'description': 'clear sky'},
-            'anand': {'temperature': 30.5, 'humidity': 60.0, 'rainfall': 1.0, 'description': 'partly cloudy'},
-            'kheda': {'temperature': 31.2, 'humidity': 55.0, 'rainfall': 0.5, 'description': 'clear sky'},
-            'panchmahal': {'temperature': 30.8, 'humidity': 58.0, 'rainfall': 1.5, 'description': 'partly cloudy'},
-            'dahod': {'temperature': 29.5, 'humidity': 65.0, 'rainfall': 2.0, 'description': 'partly cloudy'},
+            'vadodara': {'temperature': 31.8, 'humidity': 50.0, 'rainfall': 1.90, 'description': 'clear sky'},
+            'anand': {'temperature': 30.5, 'humidity': 60.0, 'rainfall': 1.60, 'description': 'partly cloudy'},
+            'kheda': {'temperature': 31.2, 'humidity': 55.0, 'rainfall': 1.55, 'description': 'clear sky'},
+            'panchmahal': {'temperature': 30.8, 'humidity': 58.0, 'rainfall': 2.30, 'description': 'partly cloudy'},
+            'dahod': {'temperature': 29.5, 'humidity': 65.0, 'rainfall': 2.40, 'description': 'partly cloudy'},
         }
-        
-        location_lower = location.lower()
+        # District-wise dummy annual rainfall (mm) - using 2023 values provided
+        rainfall_by_district_2023 = {
+            'ahmedabad': 715.0,
+            'amreli': 920.0,
+            'anand': 770.0,
+            'aravalli': 675.0,
+            'banaskantha': 565.0,
+            'bharuch': 1020.0,
+            'bhavnagar': 880.0,
+            'botad': 890.0,
+            'chhota udaipur': 1230.0,
+            'dahod': 1290.0,
+            'dang': 2680.0,
+            'dangs': 2680.0,  # alias
+            'devbhoomi dwarka': 1140.0,
+            'gandhinagar': 760.0,
+            'gir somnath': 1040.0,
+            'jamnagar': 910.0,
+            'junagadh': 980.0,
+            'kheda': 780.0,
+            'kutch': 345.0,
+            'mehsana': 680.0,
+            'mahesana': 680.0,  # alias
+            'mahisagar': 930.0,
+            'morbi': 830.0,
+            'narmada': 1390.0,
+            'navsari': 2090.0,
+            'panchmahal': 1050.0,
+            'patan': 630.0,
+            'porbandar': 980.0,
+            'rajkot': 960.0,
+            'sabarkantha': 685.0,
+            'surat': 2420.0,
+            'surendranagar': 785.0,
+            'tapi': 2320.0,
+            'vadodara': 980.0,
+            'valsad': 2220.0,
+        }
+
+        location_lower = (location or '').lower()
+
+        # Start from baseline weather if available; otherwise use a generic baseline
+        selected_weather = None
         for city, weather in gujarat_weather.items():
             if city in location_lower:
-                return weather
-        
-        # Default Gujarat weather
-        return {'temperature': 31.0, 'humidity': 55.0, 'rainfall': 1.0, 'description': 'typical gujarat weather'}
+                selected_weather = dict(weather)
+                break
+        if selected_weather is None:
+            selected_weather = {'temperature': 31.0, 'humidity': 55.0, 'rainfall': 1.0, 'description': 'clear sky'}
+
+        # Override rainfall from the district-wise table when a match is found
+        for district_key, rainfall_mm in rainfall_by_district_2023.items():
+            if district_key in location_lower:
+                selected_weather['rainfall'] = float(rainfall_mm)
+                break
+
+        return selected_weather
     
     def _get_gujarat_sample_soil_data(self, lat, lon, location=None):
         """Return location-specific soil data for Gujarat regions"""
